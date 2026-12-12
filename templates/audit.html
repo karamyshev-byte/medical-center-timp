@@ -1,0 +1,1 @@
+{% extends "base.html" %}{% block content %}<section><h1>Журнал безопасности</h1><table><tr><th>Дата</th><th>Пользователь</th><th>Событие</th></tr>{% for e in events %}<tr><td>{{e.created}}</td><td>{{e.actor}}</td><td>{{e.event}}</td></tr>{% endfor %}</table></section>{% endblock %}

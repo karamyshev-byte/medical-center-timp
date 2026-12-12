@@ -1,0 +1,1 @@
+{% extends "base.html" %}{% block content %}<section class="auth"><h1>Регистрация</h1><form method="post">{{ token() }}<label>Логин<input name="login" required></label><label>Пароль (от 12 символов)<input name="password" type="password" required></label><label>Телефон<input name="phone" required></label><button>Создать аккаунт</button></form></section>{% endblock %}

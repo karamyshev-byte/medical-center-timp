@@ -1,0 +1,8 @@
+Flask
+Flask-SQLAlchemy
+Flask-WTF
+Flask-Bcrypt
+cryptography
+python-dotenv
+psycopg2-binary
+pytest>=8,<10
