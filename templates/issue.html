@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% block content %}<section class="auth">
+<h2>Сброс пароля · {{target.login}} (ID {{target.id}})</h2>
+{% if code %}<p>Сеансы завершены. Передайте этот код лично владельцу. Он действует 15 минут и показывается один раз.</p><code>{{code}}</code>
+<p>Пользователь открывает «Забыли пароль?» на странице входа и задаёт новый пароль.</p>
+{% else %}<p>Сверьте личность обратившегося и его учётную запись очно. Одного логина недостаточно. Прежний код и текущие сеансы будут отозваны.</p>
+<form method="post">{{token()}}<label><input type="checkbox" name="verified" value="yes" required> Личность проверена</label>
+<label>Ваш пароль администратора<input type="password" name="password" autocomplete="current-password" required></label>
+<button>Выдать одноразовый код</button></form>{% endif %}<p><a href="/admin">Вернуться в панель</a></p></section>{% endblock %}

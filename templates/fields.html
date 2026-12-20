@@ -1,0 +1,10 @@
+<label>Услуга<select name="service">{% for name,price in prices.items() %}<option value="{{name}}" {{'selected' if v and v.service==name}}>{{name}} · {{price}} ₽</option>{% endfor %}</select></label>
+<label>Семейный врач<select name="doctor" required><option value="">Выберите врача</option>{% for d in doctors %}<option value="{{d.id}}" {{'selected' if v and v.doctor_id==d.id}}>{{d.name}}</option>{% endfor %}</select></label>
+<div class="calendar" data-visit="{{v.id if v else ''}}" data-start="{{v.starts_at.strftime('%Y-%m-%dT%H:%M') if v and v.starts_at and not v.demo_schedule else ''}}">
+<label>Свободные даты<select name="date" disabled required><option value="">Сначала выберите врача</option></select></label>
+<fieldset><legend>Время приёма · Москва</legend>
+<p class="muted" aria-live="polite">Приём длится 30 минут. Запись открыта на 60 дней.</p>
+<div class="slots"></div></fieldset>
+<button type="button" class="outline" hidden>Обновить расписание</button>
+<noscript>Для просмотра свободных дат включите JavaScript в браузере.</noscript>
+</div>

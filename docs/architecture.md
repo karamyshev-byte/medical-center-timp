@@ -1,28 +1,25 @@
-# Архитектура
+# Архитектура и данные
 
-Браузер → Flask → SQLAlchemy → PostgreSQL. Сервер проверяет аутентификацию, роль и право на конкретный объект. DataLens получает только обезличенные агрегаты через отдельное представление с правами чтения.
+Браузер отправляет запросы Flask по HTTPS. Обработчики в app.py проверяют сеанс, роль и доступ к конкретной заявке. SQLAlchemy работает с локальной базой PostgreSQL medical. Jinja формирует HTML, а JavaScript обновляет список доступных интервалов. Сервер повторно проверяет выбор при сохранении.
 
-## Проектная модель данных
+![Схема PostgreSQL](ERD.png)
 
-```mermaid
-erDiagram
-    USER ||--o{ VISIT : creates
-    USER ||--o{ FAMILY_LINK : requests
-    USER ||--o{ FAMILY_LINK : confirms
-    USER ||--o{ LOGIN_SESSION : owns
-    USER o|--o{ AUDIT : triggers
-    SERVICE ||--o{ VISIT : describes
-    VISIT ||--o| PAYMENT : has
+| Таблица | Назначение |
+|---|---|
+| user | Логин, роль, хеш пароля и зашифрованный телефон |
+| doctor | Справочник врачей |
+| visit | Пациент, услуга, сумма в рублях, оплата, статус, врач, время и сотрудник, подтвердивший запись |
+| link | Запрос семейного доступа от owner к member. Владелец данных member подтверждает просмотр и отдельно разрешает оплату |
+| login_session | Хеш токена сеанса, пользователь и срок действия |
+| recovery | Хеш одноразового кода и срок действия для пользователя |
+| audit | Идентификатор инициатора, событие и время |
+
+Два частичных уникальных индекса в visit запрещают совпадающее время начала активных заявок у одного врача или одного пациента. Статусы активных заявок — new и confirmed. Записи с demo_schedule отмечают учебную реконструкцию истории.
+
+В pgAdmin откройте базу medical, затем Schemas → public → Tables → visit. Для подсчёта заявок выполните в Query Tool
+
+```sql
+SELECT count(*) AS total_visits FROM public.visit;
 ```
 
-| Таблица | Основные поля |
-|---|---|
-| user | id PK, login UNIQUE, password_hash, role, phone_encrypted |
-| family_link | requester_id FK, member_id FK, status; составной PK |
-| service | id PK, name, price, active |
-| visit | id PK, patient_id FK, service_id FK, status, amount, created_at |
-| payment | id PK, visit_id FK UNIQUE, amount, status, created_at |
-| login_session | token_hash PK, user_id FK, expires_at |
-| audit | id PK, actor_id FK nullable, event, created_at |
-
-Суммы хранятся в целых копейках. Внешние ключи обеспечивают ссылочную целостность. Запрещается связь пользователя с самим собой. Журнал не содержит паролей, ключей и телефонов. Это целевая схема; реализация и миграции будут добавлены на следующих этапах.
+Сразу после начального заполнения результат равен 5000. Новые заявки увеличивают это число.

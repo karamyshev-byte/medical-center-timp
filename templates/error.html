@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% block content %}
+<section class="auth" role="alert"><small>Код {{status}}</small><h2>{{'Доступ ограничен' if status==403 else 'Действие не выполнено'}}</h2>
+<p>{{message}}</p>
+{% if status==401 or not viewer %}<p><a href="/login">Войти</a> · <a href="/reset">Восстановить пароль</a></p>{% endif %}
+{% if request.endpoint in ['issue','reset'] %}<p><a href="{{request.path}}">Вернуться к форме</a></p>{% endif %}
+{% if request.view_args and request.view_args.get('id') and request.endpoint in ['edit','pay','complete'] %}<p><a href="/visit/{{request.view_args.id}}">Открыть заявку</a></p>{% endif %}
+<a class="button" href="/">{{'В кабинет' if viewer else 'На главную'}}</a></section>{% endblock %}

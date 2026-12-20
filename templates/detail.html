@@ -1,1 +1,22 @@
-{% extends "base.html" %}{% block content %}<a href="/">← В кабинет</a><section><h1>Заявка № {{v.id}}</h1><p>Пациент ID {{v.patient}}</p><h2>{{v.service}} · {{v.amount}} ₽</h2><p>{{ 'Завершена' if v.status=='completed' else 'Новая' }} · {{ 'Оплачено' if v.paid else 'Не оплачено' }}</p>{% if allow_pay and not v.paid %}<form method="post" action="/pay/{{v.id}}">{{ token() }}<button>Учебная оплата</button></form>{% endif %}{% if u.role in ('staff','admin') %}<form method="post" action="/complete/{{v.id}}">{{ token() }}<button>Завершить</button></form>{% endif %}</section>{% endblock %}
+{% extends "base.html" %}{% block content %}<a href="/">← В кабинет</a>
+<div class="grid"><section><small>ПАЦИЕНТ · ID {{v.patient}}</small><h1>Заявка № {{v.id}}</h1>
+<p class="notice">{{states.get(v.status,v.status)}}</p><h2>{{v.service}} · {{v.amount}} ₽</h2>
+{% if v.demo_schedule %}<p>Учебные данные · врач и время добавлены для демонстрации истории. Эта запись не занимает время в расписании.</p>{% endif %}<p>Врач<br><b>{{v.doctor.name if v.doctor else 'Не назначен'}}</b></p>
+<p>Начало приёма<br><b>{{v.starts_at.strftime('%d.%m.%Y в %H:%M МСК') if v.starts_at else 'Время не указано'}}</b></p>
+<p>Запись подтвердил<br><b>{{v.approver.login ~ ' · ID ' ~ v.confirmed_by if v.approver else 'Нет подтверждения'}}</b></p>
+{% if v.status=='confirmed' %}<p>Через 30 минут после начала статус изменится автоматически. Обновите страницу для проверки.</p>
+{% elif v.status in ['expired','cancelled'] %}<p>Запись закрыта. Для приёма отправьте новую заявку.</p>{% endif %}
+<p>{{'Оплачено' if v.paid else 'Не оплачено'}}</p>
+{% if u.role=='client' and not v.paid and v.status not in ['expired','cancelled'] %}
+{% if not allow_pay %}<p>Владелец разрешил только просмотр.</p>
+{% elif v.starts_at and not v.demo_schedule and v.status=='new' %}<p>Оплата станет доступна после подтверждения.</p>
+{% else %}<form method="post" action="/pay/{{v.id}}">{{token()}}<button>Учебная оплата</button></form>{% endif %}{% endif %}</section>
+{% if u.role in ('staff','admin') and v.status in ['new','confirmed'] %}
+<section><h2>Управление записью</h2><form method="post" action="/visit/{{v.id}}/edit">{{token()}}
+{% include 'fields.html' %}
+<button name="action" value="confirm">Сохранить и подтвердить</button>
+<button class="outline" name="action" value="save">Сохранить без подтверждения</button>
+<p class="muted">Сохранение без подтверждения вернёт заявку в ожидание. У оплаченной заявки можно изменить только врача и время.</p>
+{% if not v.paid %}<details><summary>Отменить запись</summary><p>Время освободится. Отмену нельзя отозвать.</p><button name="action" value="cancel" formnovalidate>Подтвердить отмену</button></details>{% endif %}</form>
+{% if not v.starts_at or v.demo_schedule or v.status=='confirmed' %}<form method="post" action="/complete/{{v.id}}">{{token()}}<button class="outline">Завершить приём вручную</button></form>{% endif %}
+</section>{% endif %}</div>{% endblock %}

@@ -1,1 +1,15 @@
-{% extends "base.html" %}{% block content %}<section class="auth"><h1>Регистрация</h1><form method="post">{{ token() }}<label>Логин<input name="login" required></label><label>Пароль (от 12 символов)<input name="password" type="password" required></label><label>Телефон<input name="phone" required></label><button>Создать аккаунт</button></form></section>{% endblock %}
+{% extends "base.html" %}{% block content %}
+<section class="auth"><h1>Регистрация</h1>
+{% if error %}<p class="error" role="alert">{{error}} Повторно введите пароль.</p>{% endif %}
+<form method="post">{{token()}}
+<label>Логин<input name="login" required value="{{request.form.get('login','')}}" autocomplete="username"></label>
+<label>Телефон (Россия)
+<input type="tel" inputmode="tel" name="phone" required autocomplete="tel"
+       aria-describedby="phone-help phone-error" aria-invalid="{{ 'true' if phone_error else 'false' }}"
+       value="{{ request.form.get('phone','') }}" placeholder="+79001234567">
+</label>
+<small id="phone-help">11 цифр. Начните с +7, 7 или 8 и добавьте 10 цифр без пробелов, скобок и дефисов. Например, +79001234567 или 89001234567. Используйте учебные данные.</small>
+<p id="phone-error" class="error" role="alert" {% if not phone_error %}hidden{% endif %}>{% if phone_error %}{{ phone_error }} После исправления повторно введите пароль.{% endif %}</p>
+<script defer src="{{ url_for('static', filename='ru_phone.js') }}"></script>
+<label>Пароль<input name="password" type="password" autocomplete="new-password" required></label>
+<p>От 12 символов, максимум 72 байта.</p><button>Создать аккаунт</button></form></section>{% endblock %}

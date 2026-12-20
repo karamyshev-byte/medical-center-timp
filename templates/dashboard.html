@@ -1,1 +1,82 @@
-{% extends "base.html" %}{% block content %}<h1>Личный кабинет</h1><p>{{u.login}} · {{ {'client':'Клиент','staff':'Сотрудник','admin':'Администратор'}[u.role] }} · ID {{u.id}}</p>{% if u.role=='client' %}<div class="grid"><section><h2>Новая заявка</h2><form method="post" action="/visit">{{ token() }}<select name="service"><option>Вызов врача</option><option>Консультация</option></select><button>Создать заявку</button></form></section><section><h2>Семейные аккаунты</h2><form method="post" action="/link">{{ token() }}<input name="member" type="number" placeholder="ID родственника" required><button>Запросить доступ</button></form>{% for l in incoming %}<form method="post" action="/accept/{{l.owner}}">{{ token() }}<p>Запрос от ID {{l.owner}}: разрешить просмотр и учебную оплату ваших услуг.</p><button>Подтвердить</button></form>{% endfor %}{% for l in links %}<form method="post" action="/revoke/{{l.owner}}/{{l.member}}">{{ token() }}<p>{{l.owner}} → {{l.member}} · {{ 'Подтверждена' if l.accepted else 'Ожидает' }}</p><button>Отозвать</button></form>{% endfor %}</section></div>{% endif %}{% if u.role=='admin' %}<a class="button" href="/audit">Журнал безопасности</a>{% endif %}<section><h2>История вызовов</h2><div class="scroll"><table><thead><tr><th>ID</th><th>Пациент</th><th>Услуга</th><th>Статус</th><th>Оплата</th></tr></thead><tbody>{% for v in visits %}<tr><td><a href="/visit/{{v.id}}">{{v.id}}</a></td><td>{{ 'Вы' if v.patient==u.id else v.patient }}</td><td>{{v.service}}</td><td>{{ 'Завершена' if v.status=='completed' else 'Новая' }}</td><td>{{ 'Оплачено' if v.paid else 'Не оплачено' }}</td></tr>{% endfor %}</tbody></table></div></section>{% endblock %}
+{% extends 'base.html' %}
+{% block content %}
+<h1>Личный кабинет</h1>
+<p>{{ u.login }} · {{ {'client':'Клиент','staff':'Сотрудник','admin':'Администратор'}[u.role] }} · ID {{ u.id }}</p>
+{% if u.role == 'client' %}
+<div class="grid">
+  <section>
+    <h2>Новая заявка</h2>
+    <form method="post" action="{{ url_for('create') }}">
+      {{ token() }}
+      {% include "fields.html" %}
+      <button>Создать заявку</button>
+    </form>
+  </section>
+  <section>
+    <h2>Семейные аккаунты</h2>
+    <p class="muted">Право просмотра выдаётся после подтверждения. Оплата — отдельное разрешение владельца.</p>
+    <form method="post" action="{{ url_for('link') }}">
+      {{ token() }}
+      {% if family_error %}<p role="alert" class="error" tabindex="-1" autofocus>{{family_error}}</p>{% endif %}
+      <input name="member" inputmode="numeric" value="{{request.form.get('member','')}}" placeholder="ID родственника" required>
+      <button>Запросить просмотр</button>
+    </form>
+    {% for l in incoming %}
+      <div class="family">
+        <p>Запрос от {{ users.get(l.owner, l.owner) }} (ID {{ l.owner }})</p>
+        <form method="post" action="{{ url_for('accept',owner=l.owner) }}">
+          {{ token() }}
+          <label><input type="checkbox" name="allow_payment" value="yes"> Разрешить также учебную оплату моих заявок</label>
+          <button>Подтвердить доступ</button>
+        </form>
+      </div>
+    {% endfor %}
+    {% for l in links %}
+      <div class="family">
+        <p>{{ users.get(l.owner, l.owner) }} → {{ users.get(l.member, l.member) }} · {{ 'Подтверждена' if l.accepted else 'Ожидает' }}</p>
+        {% if l.accepted and l.member == u.id %}
+          <form method="post" action="{{ url_for('change_family_permission',owner=l.owner) }}">
+            {{ token() }}
+            <label>Оплата моих заявок
+              <select name="allow_payment">
+                <option value="no" {{ 'selected' if not l.can_pay }}>Запрещена</option>
+                <option value="yes" {{ 'selected' if l.can_pay }}>Разрешена</option>
+              </select>
+            </label>
+            <button>Сохранить права</button>
+          </form>
+        {% elif l.accepted %}
+          <p class="muted">Оплата: {{ 'разрешена' if l.can_pay else 'запрещена' }}</p>
+        {% endif %}
+        <form method="post" action="{{ url_for('revoke',owner=l.owner,member=l.member) }}">
+          {{ token() }}<button class="outline">Отозвать связь</button>
+        </form>
+      </div>
+    {% endfor %}
+  </section>
+</div>
+{% endif %}
+{% if u.role == 'admin' %}
+  <p><a class="button" href="{{ url_for('admin_panel') }}">Панель администратора</a>
+  <a class="button" href="{{ url_for('audit_view') }}">Журнал безопасности</a></p>
+{% endif %}
+<section>
+  <h2>Заявки и история приёмов</h2>
+  <form><input name="id" placeholder="Номер заявки" value="{{request.args.get('id','')}}"><select name="state"><option value="">Все статусы</option>{% for key,title in states.items() %}<option value="{{key}}" {{ "selected" if request.args.get("state")==key}}>{{title}}</option>{% endfor %}</select> <button>Найти</button> <a href="/">Сбросить</a></form>{% if not visits %}<p>Нет доступных заявок по этим условиям.</p>{% endif %}<p>Нажмите на номер для просмотра и управления заявкой.</p>
+  <p class="muted">Показаны 100 последних доступных заявок.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>ID</th><th>Пациент</th><th>Услуга</th><th>Врач и время</th><th>Подтвердил</th><th>Статус</th><th>Оплата</th></tr></thead>
+    <tbody>
+      {% for v in visits %}
+      <tr>
+        <td><a href="{{ url_for('detail',id=v.id) }}">{{ v.id }}</a></td>
+        <td>{{ 'Вы' if v.patient == u.id else users.get(v.patient, v.patient) if u.role=='client' else v.patient }}</td>
+        <td>{{ v.service }}</td>
+        <td>{{v.doctor.name if v.doctor else "—"}}<br>{{v.starts_at.strftime("%d.%m.%Y %H:%M") if v.starts_at}}{% if v.demo_schedule %}<br><small>Учебные данные</small>{% endif %}</td><td>{{v.approver.login if v.approver else "—"}}</td><td>{{states.get(v.status,v.status)}}</td>
+        <td>{{ 'Оплачено' if v.paid else 'Не оплачено' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endblock %}

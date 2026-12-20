@@ -1,0 +1,7 @@
+{% extends 'base.html' %}{% block content %}<section class="auth">
+<h2>Восстановление пароля</h2><p>Обратитесь лично к администратору центра. После проверки личности он выдаст одноразовый код на 15 минут. Никому его не сообщайте.</p>
+{% if error %}<p role="alert" class="error">{{error}} Повторно введите код и пароль.</p>{% endif %}
+<form method="post" id="recovery">{{token()}}<label>Код от администратора<input name="code" autocomplete="one-time-code" required></label>
+<label>Новый пароль (от 12 символов, до 72 байт)<input name="password" type="password" autocomplete="new-password" required></label>
+<label>Повторите пароль<input name="repeat" type="password" autocomplete="new-password" required></label>
+<p id="password-error" role="alert" class="error" hidden></p><button>Изменить пароль</button></form></section>{% endblock %}

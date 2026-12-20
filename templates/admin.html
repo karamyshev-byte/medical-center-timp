@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1>Панель администратора</h1>
+<p>Управление учебной информационной системой. Доступно только роли «Администратор».</p>
+<div class="stats">
+  <section><span class="muted">Пользователи</span><strong>{{ total_users }}</strong></section>
+  <section><span class="muted">Заявки</span><strong>{{ total_visits }}</strong></section>
+  <section><span class="muted">Не оплачены</span><strong>{{ unpaid }}</strong></section>
+  <section><span class="muted">Семейные связи</span><strong>{{ links_count }}</strong></section>
+</div>
+<section>
+<h2>Пользователи</h2><form><input name="q" placeholder="Поиск по логину" value="{{request.args.get('q','')}}"><button>Найти</button> <a href="/admin">Все</a></form>{% if not accounts %}<p>Логин не найден.</p>{% endif %}
+<p class="muted">Можно изменять роли «Клиент» / «Сотрудник». Назначение администратора и изменение собственной роли заблокированы.</p>
+<div class="scroll"><table>
+<thead><tr><th>ID</th><th>Логин</th><th>Роль</th><th>Изменить роль</th></tr></thead>
+<tbody>
+{% for account in accounts %}
+<tr><td>{{ account.id }}</td><td>{{ account.login }}</td><td>{{ account.role }}</td><td>
+{% if account.id != u.id and account.role != 'admin' %}
+<form method="post" action="{{ url_for('admin_role',user_id=account.id) }}">
+{{ token() }}
+<select name="role"><option value="client" {{ 'selected' if account.role=='client' }}>Клиент</option><option value="staff" {{ 'selected' if account.role=='staff' }}>Сотрудник</option></select>
+<button>Сохранить</button>
+</form><a href="/admin/reset/{{account.id}}">Сбросить пароль</a>
+{% else %}Недоступно{% endif %}
+</td></tr>
+{% endfor %}
+</tbody></table></div>
+</section>
+<section>
+<h2>Последние заявки</h2>
+<div class="scroll"><table>
+<tr><th>ID</th><th>Пациент</th><th>Услуга</th><th>Статус</th><th>Оплачено</th></tr>
+{% for v in recent %}
+<tr><td><a href="{{ url_for('detail',id=v.id) }}">{{ v.id }}</a></td><td>{{ v.patient }}</td><td>{{ v.service }}</td><td>{{states.get(v.status,v.status)}}</td><td>{{ 'Да' if v.paid else 'Нет' }}</td></tr>
+{% endfor %}
+</table></div></section>
+{% endblock %}
